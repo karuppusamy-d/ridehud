@@ -84,7 +84,7 @@ The [Play release](../.github/workflows/play-release.yml) workflow builds both b
 
    Phone and watch go live together or not at all. With `-f release_status=draft` both wait as drafts. Release them by running the workflow again with `-f release_status=completed`, which releases both in one step; in Play Console each app would have to be released separately.
 
-The first dry run has no `PLAY_TRACKS` yet. It uploads nothing and prints the names of the tracks. Save them, the phone track first:
+The first dry run has no `PLAY_TRACKS` yet. It uploads nothing and prints the names of the tracks. Save them, the phone track first, and leave out the line for `closed` until both closed tracks exist:
 
 ```bash
 printf 'internal=internal wear:internal\nclosed=<name> wear:<name>\n' | gh variable set PLAY_TRACKS -e play-testing

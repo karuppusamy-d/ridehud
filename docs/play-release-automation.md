@@ -1,6 +1,6 @@
 # Plan: publish to Google Play from GitHub Actions
 
-**Status (2027-01-02):** phases 1 and 2 are built: [Play release](../.github/workflows/play-release.yml) builds, signs and uploads the bundles of a tag ([play-store-release.md](play-store-release.md#build-them-on-github)). The upload has run only against a fake server so far, not against Google Play.
+**Status (2027-01-02):** phases 1 and 2 are built: [Play release](../.github/workflows/play-release.yml) builds, signs and uploads the bundles of a tag ([play-store-release.md](play-store-release.md#build-them-on-github)). `0.2.0-rc.1` went to internal testing this way.
 
 ## Goal
 
@@ -86,7 +86,7 @@ Only `development` and `main` may use it. It needs no approval: starting the run
 
 **Google access without a key file.** `google-github-actions/auth` exchanges the GitHub token for a Google token that lasts an hour, with `token_format: access_token` and the scope `https://www.googleapis.com/auth/androidpublisher`; its default scope does not work for Play. The provider accepts only this repository's numeric `repository_id` together with the `environment` claim `play-testing`. Do not match on `sub`, whose format depends on when a repository was created. The service account is a new one, separate from the one that verifies purchases, and has only **Release apps to testing tracks** for this app.
 
-**Track names.** Google's guide calls the internal tracks `qa` and `wear:qa`, and a closed watch track `wear:<name>`. The first dry run prints the real names, and only then is `PLAY_TRACKS` filled in.
+**Track names.** Google's guide calls the internal tracks `qa` and `wear:qa`, and a closed watch track `wear:<name>`. The real names, printed by the first dry run, are `internal` and `wear:internal`, and `alpha` for the closed track of the phone. The watch has no closed track yet.
 
 ### Build values
 
@@ -118,8 +118,12 @@ Before phase 1:
 Before phase 2:
 
 - [x] In Google Cloud, enable the Google Play Developer, IAM, Security Token Service and IAM Service Account Credentials APIs. Create the service account and the Workload Identity provider, and give the `play-testing` identity `roles/iam.workloadIdentityUser` on the account.
-- [ ] In Play Console, invite the service account under **Users and permissions** (add the read-only app information permission if the first dry run may not list tracks), and create the closed tracks for phone and watch with testers and countries.
-- [ ] Create the Environment `play-testing` with the secrets and variables above, `PLAY_TRACKS` after the first dry run.
+- [x] In Play Console, invite the service account under **Users and permissions**, with the two read-only app permissions as well.
+- [x] Create the Environment `play-testing` with the secrets and variables above.
+
+Before closed testing:
+
+- [ ] Create a closed track for the watch, and give both closed tracks testers and countries. Then add the `closed` line to `PLAY_TRACKS`.
 
 Before phase 3:
 
@@ -129,7 +133,6 @@ Before phase 3:
 ## Risks
 
 - **Play may accept only `draft` releases** while the app itself still counts as a draft in Play Console. Then upload with `draft` and press the rollout button by hand until the first review is through.
-- **The Valhalla script has not run on a Linux runner yet.** Phase 1 comes first for this reason.
 - **A release build can fail after the tag exists,** because pull requests build only debug. Fix it and cut the next candidate.
 - **After a rejected review** Google may refuse the commit until the changes are sent for review by hand. The script then shows Google's message, and the release is finished in Play Console.
 - **A bad release** is stopped in Play Console. Play never accepts an older version code, so the fix is always a new version.

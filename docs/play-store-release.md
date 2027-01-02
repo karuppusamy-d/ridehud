@@ -118,11 +118,36 @@ Play accepts each `versionCode` only once, so every upload after the first needs
 4. Add the SHA-1 of all three keys to the production Firebase project, never to staging: Google allows [one project per package name and SHA-1](https://support.google.com/firebase/answer/6401008). To use Google sign-in in a staging build from Play, allow the production web client ID in the staging project under **Authentication > Sign-in method > Google**, and build the phone bundle with `-PRIDEHUD_FIREBASE_GOOGLE_WEB_CLIENT_ID=<production web client ID>`. Leave `local.properties` alone, because builds over USB need the staging ID. Email sign-in works without this.
 5. Install both from the tester link and test a ride, sign-in, a map download and the watch.
 
-## 5. Before a public release
+## 5. Closed testing
+
+Google asks for it before production: [at least 12 testers, opted in for 14 days in a row](https://support.google.com/googleplay/android-developer/answer/14151465). The days count per tester from the opt-in, so new candidates can go out during the test. A tester who leaves and comes back starts again at zero. Internal testing does not count, and Google does not say whether a tester with only the watch track does, so let every tester join on the phone.
+
+Before the first release:
+
+1. Decide on live positions. The closed test has them on, decided on 2027-01-03, while the checks by a lawyer and others in [todo/progress.md](../todo/progress.md) are still open. To turn them off, set `RIDEHUD_GROUP_POSITIONS_ENABLED=false` in `PLAY_STAGING_PROPERTIES` and [cut a new candidate](release-process.md#cutting-a-release-candidate), because the switch is built into the app.
+2. In Play Console under **App content**, finish every declaration, with the [privacy policy](privacy-policy.md), the Data safety form and the [sign-in details](#the-account-for-googles-reviewers).
+3. For the phone, open **Test and release > Testing > Closed testing** and use the track that is already there. Its name in the API is `alpha`. [Extra tracks cannot limit the countries](https://support.google.com/googleplay/android-developer/answer/9845334).
+4. For the watch, choose the Wear OS form factor on the same page and create a closed track. Its name in the API is `wear:Closed testing - Alpha`.
+5. In both tracks, set the countries where Play Console offers them, add the testers by email list or Google Group, and give an address for feedback.
+
+Then release:
+
+1. Save the names of all four tracks, because setting the variable replaces it. A name may contain spaces:
+
+   ```bash
+   printf 'internal=internal wear:internal\nclosed=alpha wear:Closed testing - Alpha\n' | gh variable set PLAY_TRACKS -e play-testing
+   ```
+
+2. Start [Play release](#build-them-on-github) as a dry run with `-f track=closed`, which lets Google check both apps. Then run it with `-f dry_run=false`. It replaces a draft release that was started by hand on these tracks.
+3. Send the testers the opt-in link from the **Testers** tab. It appears only after Google has published the release. Everybody must open it and join.
+
+Keep notes during the test. The [application for production](https://support.google.com/googleplay/android-developer/answer/14151465) asks how testers were found, what they used, what they said and what was changed because of it.
+
+## 6. Before a public release
 
 The open tasks are in [todo/progress.md](../todo/progress.md) under "Google Play release". Google's rules behind them:
 
-- [Closed testing](https://support.google.com/googleplay/android-developer/answer/14151465): a personal developer account created after 13 November 2023 needs at least 12 testers, opted in for 14 days in a row, before it can apply for production.
+- [Closed testing](#5-closed-testing): a personal developer account created after 13 November 2023 needs at least 12 testers, opted in for 14 days in a row, before it can apply for production.
 - [Account deletion](https://support.google.com/googleplay/android-developer/answer/13327111): an app that creates accounts must offer deletion inside the app and on a web page. Both are described in [account deletion](account-deletion.md).
 - [Privacy policy](https://support.google.com/googleplay/android-developer/answer/10144311) and [Data safety](https://support.google.com/googleplay/android-developer/answer/10787469): needed from the closed test on. The address and the answers are in [privacy policy](privacy-policy.md).
 - [Sign-in details](https://support.google.com/googleplay/android-developer/answer/15748846): Google must be able to open everything, also the paid features. See [below](#the-account-for-googles-reviewers).
@@ -137,7 +162,9 @@ Reviewers sign in with an account of ours, on a phone whose Google account has b
 3. Save its **User UID** from **Firebase console > Authentication > Users**, then deploy the backend. The list takes at most two accounts:
 
    ```bash
-   gh secret set REVIEW_ACCOUNTS -e production
+   gh secret set REVIEW_ACCOUNTS -e staging
    ```
+
+   Use `-e production` for the account of a final version.
 
 4. Sign in with it on a phone whose Play account has not bought Pro, and check that Pro is on.

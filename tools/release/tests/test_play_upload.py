@@ -248,12 +248,21 @@ class UploadTest(unittest.TestCase):
         self.assertEqual(self.live("internal"), [])
         self.assertIn("bad token", self.run_upload(token="other", ok=False))
 
+    def test_track_names_may_contain_spaces(self):
+        """Play Console makes the first closed watch track as 'wear:Closed testing - Alpha'."""
+        phone, watch = "More riders", "wear:Closed testing - Alpha"
+        self.state["live"]["tracks"].update({phone: [{"status": "draft"}], watch: []})
+        self.assertIn(f"{WATCH} on {watch}", self.run_upload(tracks=f"internal=internal wear:internal\nclosed={phone}  {watch} \n", track="closed"))
+        self.assertEqual(self.live(phone) + self.live(watch), [([str(PHONE)], "completed"), ([str(WATCH)], "completed")])
+
     def test_unclear_or_production_tracks_are_refused(self):
         for text, reason in {
             "internal=internal": "is not clear",
             "beta=beta wear:beta": "is not clear",
             "internal=qa wear:qa\ninternal=qa wear:qa": "is not clear",
             "internal=wear:internal internal": "needs a phone track",
+            "closed=alpha friends": "needs a phone track",
+            "closed=alpha wear:friends wear:others": "needs a phone track",
             "internal=beta wear:internal": "internal goes to",
             "internal=internal wear:beta": "internal goes to",
             "closed=internal wear:friends": "closed needs",

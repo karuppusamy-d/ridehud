@@ -127,12 +127,13 @@ def parse_tracks(text: str) -> dict[str, tuple[str, str]]:
     found: dict[str, tuple[str, str]] = {}
     for line in filter(None, (raw.strip() for raw in text.splitlines())):
         choice, separator, names = (part.strip() for part in line.partition("="))
-        parts = names.split()
-        if not separator or choice not in ("internal", "closed") or choice in found or len(parts) != 2:
+        if not separator or choice not in ("internal", "closed") or choice in found or len(names.split()) < 2:
             raise ReleaseError(f"PLAY_TRACKS: '{line}' is not clear; write {TRACKS_HELP}")
-        phone, watch = parts
-        if ":" in phone or not watch.startswith("wear:"):
+        # Track names may contain spaces, so "wear:" marks where the second one starts.
+        pair = re.fullmatch(r"([^:]+?)\s+(wear:[^:]+)", names)
+        if not pair:
             raise ReleaseError(f"PLAY_TRACKS: {choice} needs a phone track and then a watch track, which starts with 'wear:'")
+        phone, watch = pair.groups()
         if "production" in (phone, watch.removeprefix("wear:")):
             raise ReleaseError("PLAY_TRACKS: production is released by hand in Play Console")
         internal = [name in INTERNAL_TRACKS for name in (phone, watch.removeprefix("wear:"))]

@@ -123,7 +123,7 @@ Before phase 2:
 
 Before closed testing:
 
-- [ ] Create a closed track for the watch, and give both closed tracks testers and countries. Then add the `closed` line to `PLAY_TRACKS`.
+- [ ] Create a closed track for the watch, and give both closed tracks testers and countries. Then add the `closed` line to `PLAY_TRACKS`. The steps are in [Closed testing](play-store-release.md#5-closed-testing).
 
 Before phase 3:
 

@@ -86,7 +86,7 @@ Only `development` and `main` may use it. It needs no approval: starting the run
 
 **Google access without a key file.** `google-github-actions/auth` exchanges the GitHub token for a Google token that lasts an hour, with `token_format: access_token` and the scope `https://www.googleapis.com/auth/androidpublisher`; its default scope does not work for Play. The provider accepts only this repository's numeric `repository_id` together with the `environment` claim `play-testing`. Do not match on `sub`, whose format depends on when a repository was created. The service account is a new one, separate from the one that verifies purchases, and has only **Release apps to testing tracks** for this app.
 
-**Track names.** Google's guide calls the internal tracks `qa` and `wear:qa`, and a closed watch track `wear:<name>`. The real names, printed by the first dry run, are `internal` and `wear:internal`, and `alpha` for the closed track of the phone. The watch has no closed track yet.
+**Track names.** Google's guide calls the internal tracks `qa` and `wear:qa`, and a closed watch track `wear:<name>`. The real names, printed by the first dry run, are `internal` and `wear:internal`. The closed tracks are `alpha` and `wear:Closed testing - Alpha`, so the script accepts names with spaces.
 
 ### Build values
 
@@ -97,7 +97,7 @@ Two repository variables, `PLAY_STAGING_PROPERTIES` and `PLAY_PRODUCTION_PROPERT
 - Every name must be there and no other. Only `PLAY_PRO_LIFETIME_IDS` may be empty. The names are the same as in `local.properties`.
 - The backend URL contains `staging` for a candidate and not for a final, the rule `tools/deploy/render_worker_config.py` already uses.
 - A final needs both variables. Once both exist, the URL, project ID and app ID must differ between them. The web client ID may be the same, because [staging builds from Play need the production one](play-store-release.md#4-upload-to-internal-testing).
-- Before a candidate goes to closed testing, and in all production values, group rides and live positions follow their open items in [todo/progress.md](../todo/progress.md). The run summary shows both switches.
+- In all production values, group rides and live positions follow their open items in [todo/progress.md](../todo/progress.md). The run summary shows both switches.
 
 ## Steps
 
@@ -123,7 +123,8 @@ Before phase 2:
 
 Before closed testing:
 
-- [ ] Create a closed track for the watch, and give both closed tracks testers and countries. Then add the `closed` line to `PLAY_TRACKS`. The steps are in [Closed testing](play-store-release.md#5-closed-testing).
+- [x] Create a closed track for the watch.
+- [ ] Give both closed tracks testers and countries, and add the `closed` line to `PLAY_TRACKS`. The steps are in [Closed testing](play-store-release.md#5-closed-testing).
 
 Before phase 3:
 

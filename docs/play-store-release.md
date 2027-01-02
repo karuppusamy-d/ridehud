@@ -124,23 +124,22 @@ Google asks for it before production: [at least 12 testers, opted in for 14 days
 
 Before the first release:
 
-1. Settle the open items for live positions in [todo/progress.md](../todo/progress.md), or set `RIDEHUD_GROUP_POSITIONS_ENABLED=false` in `PLAY_STAGING_PROPERTIES` and [cut a new candidate](release-process.md#cutting-a-release-candidate). The switch is built into the app, so a candidate that exists keeps it.
+1. Decide on live positions. The closed test has them on, decided on 2027-01-03, while the checks by a lawyer and others in [todo/progress.md](../todo/progress.md) are still open. To turn them off, set `RIDEHUD_GROUP_POSITIONS_ENABLED=false` in `PLAY_STAGING_PROPERTIES` and [cut a new candidate](release-process.md#cutting-a-release-candidate), because the switch is built into the app.
 2. In Play Console under **App content**, finish every declaration, with the [privacy policy](privacy-policy.md), the Data safety form and the [sign-in details](#the-account-for-googles-reviewers).
 3. For the phone, open **Test and release > Testing > Closed testing** and use the track that is already there. Its name in the API is `alpha`. [Extra tracks cannot limit the countries](https://support.google.com/googleplay/android-developer/answer/9845334).
-4. For the watch, choose the Wear OS form factor on the same page and create a closed track. On 2027-01-03 there was none.
+4. For the watch, choose the Wear OS form factor on the same page and create a closed track. Its name in the API is `wear:Closed testing - Alpha`.
 5. In both tracks, set the countries where Play Console offers them, add the testers by email list or Google Group, and give an address for feedback.
 
 Then release:
 
-1. Find the name of the watch track: start [Play release](#build-them-on-github) as a dry run with `-f track=closed`. Without a line for `closed` it uploads nothing and prints every track.
-2. Save both lines, because setting the variable replaces it:
+1. Save the names of all four tracks, because setting the variable replaces it. A name may contain spaces:
 
    ```bash
-   printf 'internal=internal wear:internal\nclosed=alpha wear:<name>\n' | gh variable set PLAY_TRACKS -e play-testing
+   printf 'internal=internal wear:internal\nclosed=alpha wear:Closed testing - Alpha\n' | gh variable set PLAY_TRACKS -e play-testing
    ```
 
-3. Repeat the dry run, which now lets Google check both apps. Then run it with `-f dry_run=false`.
-4. Send the testers the opt-in link from the **Testers** tab. It appears only after Google has published the release. Everybody must open it and join.
+2. Start [Play release](#build-them-on-github) as a dry run with `-f track=closed`, which lets Google check both apps. Then run it with `-f dry_run=false`. It replaces a draft release that was started by hand on these tracks.
+3. Send the testers the opt-in link from the **Testers** tab. It appears only after Google has published the release. Everybody must open it and join.
 
 Keep notes during the test. The [application for production](https://support.google.com/googleplay/android-developer/answer/14151465) asks how testers were found, what they used, what they said and what was changed because of it.
 

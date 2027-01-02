@@ -150,7 +150,7 @@ See `docs/offline-routing-and-search.md`.
 - [ ] After staging approval, confirm anonymous denial and real R2 signing, repeat pause and resume across a publication on a phone, and verify offline JNI routing and search after restart (`docs/region-staging.md`).
 
 ### v1 open-core M5 - Backend Proxy
-- [ ] Before rollout, check in a build from Play against staging: the sign-in after Android restarts the app, sign-out, token renewal and separate rider quotas. Email sign-in, map downloads and online search work in `0.2.0-rc.1` (`docs/firebase-setup.md`).
+- [ ] Before rollout, check in a build from Play against staging: the sign-in after Android restarts the app, sign-out, token renewal and separate rider quotas. Sign-in with email and with Google, map downloads and online search work in the `0.2.0` candidates (`docs/firebase-setup.md`).
 - [ ] Before production, test separate quotas for two installations of the same app and fresh live headers from `AppContainer.kt` with the M6 identity provider.
 - [ ] Decide how a place lookup counts toward the Free allowance: a search, opening its result and an online route now use 3 of the 15 monthly requests, and a search that uses the last one returns results the rider cannot open (`backend/worker/src/quota.ts`).
 - [ ] Finish the GitHub `production` Environment before launch. On 2027-01-03 it had none of `GOOGLE_SERVICE_ACCOUNT_EMAIL`, `GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY`, `PLAY_PRO_SUBSCRIPTION_IDS`, `APP_CERT_SHA256` and `RIDES_ENABLED`, which staging has (`docs/github-workflows-infra.md`).
@@ -170,8 +170,7 @@ See `docs/offline-routing-and-search.md`.
 
 ### Google Play release
 See `docs/play-store-release.md`.
-- [ ] Finish the automatic uploads (`docs/play-release-automation.md`). `0.2.0-rc.1` went to internal testing this way, and offline directions work on the phone. Check that the watch updates to it from Play and talks to the phone. Before closed testing, create a closed track for the watch and add the `closed` line to `PLAY_TRACKS`. After that phase 3, finals with the production values.
-- [ ] Make Google sign-in work in staging builds from Play. It fails in `0.2.0-rc.1`, which has the web client ID of staging, while the Play SHA-1 fingerprints belong to the production project. The staging project already allows the production web client ID. Put that ID in `PLAY_STAGING_PROPERTIES`, and cut the next candidate (`docs/play-store-release.md`, "Upload to internal testing").
+- [ ] Finish the automatic uploads (`docs/play-release-automation.md`). `0.2.0-rc.1` and `0.2.0-rc.2` went to internal testing this way, and offline directions and Google sign-in work on the phone. Check that the watch updates from Play and talks to the phone. Before closed testing, create a closed track for the watch and add the `closed` line to `PLAY_TRACKS`. After that phase 3, finals with the production values.
 - [ ] Check that a phone with Android 17 and a watch with an older version still talk to each other when both are installed from Play, which signs for them with different keys.
 - [ ] Put the SHA-256 of all three Play signing keys, separated by commas, in `APP_CERT_SHA256` of the `production` Environment before group ride invites open in the app from Play (`docs/group-rides-invite-page.md`).
 - [ ] The backend with `POST /v1/account/delete` is on staging since 2026-12-30. Deploy it to production before the app that calls it, and try the deletion on staging with a password account and a Google account. Also send the token of a deleted account to `accounts:delete` once more: a second try counts as done only when Firebase answers `USER_NOT_FOUND`.

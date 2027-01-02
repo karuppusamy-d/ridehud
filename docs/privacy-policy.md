@@ -57,9 +57,15 @@ Live positions change none of these answers. [Google](https://support.google.com
 |---|---|---|
 | Content ratings: shares the current and precise location with other users | Yes | No |
 | Content ratings: user content sharing (names and the ride name) | Yes | Yes |
-| Content ratings: users can report a user or content, and can block a user | Yes, from the first build that has both | The same |
+| Content ratings: users can report a user or content, and can block a user | Yes, since 2027-01-03 | The same |
+| Content ratings: chat moderation | No, there is no chat | The same |
+| Content ratings: limited to invited friends | Yes | The same |
 | Location permissions | Navigation and live tracking | The same |
 | Foreground service, type location | Navigation and user-initiated location sharing, with a video of each | Navigation, with a video |
 | Foreground service, type data sync (watch) | Network processing, Other, with a video of live directions on the watch | The same |
+
+The reason given for the precise location since 2027-01-03. It describes a build with live positions:
+
+> RideHud is turn-by-turn navigation for motorcycles, on the phone and a paired watch. It needs a continuous precise position during the ride to follow the road, announce turns in time and reroute. In a group ride, riders who agree also share their live position with their group while they ride. A coarse position cannot tell which road the rider is on. LocationButton is made for one-time actions, not for updates during a whole ride. The app does not request background location.
 
 The names of the uses come from Google's pages on [precise location](https://support.google.com/googleplay/android-developer/answer/17033915) and [foreground services](https://support.google.com/googleplay/android-developer/answer/13392821). The form in Play Console words some of them differently, for example "Network processing" where the page says "Network transfer".

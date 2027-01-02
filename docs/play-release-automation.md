@@ -67,7 +67,7 @@ A small Python script with only the standard library, tested against a fake serv
 
 - **Right build:** the upload returns the version code. If it differs from the calculated one, the script deletes the edit. Nothing is live before the commit.
 - **Dry run:** first print the tracks and version codes Google reports, and the release notes. Without `PLAY_TRACKS` it ends there. Otherwise it does everything except the commit and deletes the edit, which [discards the uploads](https://developers.google.com/android-publisher/tracks), so the version codes stay free.
-- **Running it again:** if both codes are already on the track with the requested status, it succeeds. If both are there as `draft` and `completed` is requested, it only changes the status. If Play has both codes but not on this track, it assigns them without uploading, so a candidate can move from internal to closed testing. Any other mix, or a newer version on the track, stops with an explanation. If the commit gets no answer, it reads the tracks before it reports a result.
+- **Running it again:** if both codes are already on the track with the requested status, it succeeds. If both are there as `draft` and `completed` is requested, it only changes the status. If Play has both codes but not on this track, it assigns them without uploading, so a candidate can move from internal to closed testing. Any other mix, or a newer version on the track, stops with an explanation. A version halted in Play Console is never released again. If the commit gets no answer, it reads the tracks before it reports a result, and says that the release may be live when they do not settle it.
 - **Reviews:** it commits with `changesInReviewBehavior=ERROR_IF_IN_REVIEW`, because the default cancels a review that is already running. Uploads to internal testing then wait too while another track is in review.
 - **Release notes:** Play allows 500 characters per language, and the titles of the 44 pending notes already have about 2,000. The script takes the bold titles from the tag's CHANGELOG, cuts at a whole line and ends with the number of changes left out. The language is the default one of the store listing.
 
@@ -81,6 +81,8 @@ Only `development` and `main` may use it. It needs no approval: starting the run
 |---|---|
 | Secrets | `UPLOAD_KEYSTORE_BASE64`, `UPLOAD_KEYSTORE_PASSWORD` |
 | Variables | `UPLOAD_CERT_SHA256`, `GCP_WIF_PROVIDER`, `GCP_SERVICE_ACCOUNT`, `PLAY_TRACKS` (the real names of the four tracks, one line per choice: `internal=<phone track> <watch track>`, and the same for `closed`) |
+
+`UPLOAD_KEYSTORE_BASE64` is the upload keystore file as base64: `base64 -i <keystore> | gh secret set UPLOAD_KEYSTORE_BASE64 -e play-testing`. `UPLOAD_CERT_SHA256` is the `SHA256:` line of `keytool -list -v -keystore <keystore> -alias upload`, in capitals with colons.
 
 **Google access without a key file.** `google-github-actions/auth` exchanges the GitHub token for a Google token that lasts an hour, with `token_format: access_token` and the scope `https://www.googleapis.com/auth/androidpublisher`; its default scope does not work for Play. The provider accepts only this repository's numeric `repository_id` together with the `environment` claim `play-testing`. Do not match on `sub`, whose format depends on when a repository was created. The service account is a new one, separate from the one that verifies purchases, and has only **Release apps to testing tracks** for this app.
 

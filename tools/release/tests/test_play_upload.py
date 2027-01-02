@@ -61,9 +61,8 @@ class FakePlay(BaseHTTPRequestHandler):
             return self.answer(401, {"error": {"message": "bad token"}})
         for pattern, code in state["fail"].items():
             if re.search(pattern, call):
-                if code == "after":
-                    state["live"] = state["edit"]
-                    return self.answer(503, {"error": {"message": "try later"}})
+                if isinstance(code, str):
+                    return self.commit_without_answer(code)
                 return self.answer(code, {"error": {"message": "refused by the test"}})
         if call == "POST ":
             state["edit"] = json.loads(json.dumps(state["live"]))
@@ -91,6 +90,24 @@ class FakePlay(BaseHTTPRequestHandler):
         if call == "DELETE /7":
             return self.answer(204)
         return self.answer(404, {"error": {"message": f"unexpected {call}"}})
+
+    def commit_without_answer(self, kind):
+        state = self.server.state
+        state["live"] = state["edit"]
+        if kind == "half":
+            state["live"]["tracks"]["wear:internal"] = []
+        if kind == "down":
+            state["fail"] = {"": 503}
+        if kind == "dropped":
+            self.close_connection = True
+            return None
+        if kind == "cut":
+            self.send_response(503)
+            self.send_header("Content-Length", "100")
+            self.end_headers()
+            self.close_connection = True
+            return None
+        return self.answer(503, {"error": {"message": "try later"}})
 
     do_GET = do_POST = do_PUT = do_DELETE = handle_call
 
@@ -201,12 +218,27 @@ class UploadTest(unittest.TestCase):
         self.assertEqual(self.called("uploadType|:commit"), [])
 
     def test_a_commit_without_an_answer_is_looked_up(self):
-        self.state["fail"] = {":commit": "after"}
-        self.assertIn("Released 0.2.0-rc.1", self.run_upload())
-        self.state["live"]["tracks"].update({"internal": [], "wear:internal": []})
-        self.state["live"]["bundles"].clear()
-        self.state["fail"] = {":commit": 503}
-        self.assertIn("look in Play Console", self.run_upload(ok=False))
+        for kind in ("late", "dropped", "cut"):
+            with self.subTest(kind=kind):
+                self.state["live"] = {"bundles": [], "tracks": {"internal": [], "wear:internal": []}}
+                self.state["fail"] = {":commit": kind}
+                self.assertIn("Released 0.2.0-rc.1", self.run_upload())
+
+    def test_an_unclear_commit_is_never_reported_as_a_result(self):
+        for kind in (503, "half", "down"):
+            with self.subTest(kind=kind):
+                self.state["live"] = {"bundles": [], "tracks": {"internal": [], "wear:internal": []}}
+                self.state["fail"] = {":commit": kind}
+                message = self.run_upload(ok=False)
+                self.assertIn("may have been released", message)
+                self.assertIn("look in Play Console", message)
+
+    def test_a_version_halted_by_hand_is_not_released_again(self):
+        self.put("internal", PHONE, "halted")
+        self.put("wear:internal", WATCH)
+        for track in ("internal", "closed"):
+            self.assertIn("was halted on internal", self.run_upload(track=track, ok=False))
+        self.assertEqual(self.called("PUT|uploadType|:commit"), [])
 
     def test_a_refusal_shows_googles_reason_and_drops_the_edit(self):
         self.state["fail"] = {":commit": 403}
@@ -220,14 +252,20 @@ class UploadTest(unittest.TestCase):
         for text, reason in {
             "internal=internal": "is not clear",
             "beta=beta wear:beta": "is not clear",
-            "internal=a wear:a\ninternal=b wear:b": "is not clear",
+            "internal=qa wear:qa\ninternal=qa wear:qa": "is not clear",
             "internal=wear:internal internal": "needs a phone track",
+            "internal=beta wear:internal": "internal goes to",
+            "internal=internal wear:beta": "internal goes to",
+            "closed=internal wear:friends": "closed needs",
+            "closed=friends wear:qa": "closed needs",
+            "closed=beta wear:beta": "closed needs",
             "closed=production wear:friends": "by hand",
             "closed=friends wear:production": "by hand",
         }.items():
             with self.subTest(text=text), self.assertRaisesRegex(release.ReleaseError, reason):
                 upload.parse_tracks(text)
-        self.assertIn("no track missing", self.run_upload(tracks="internal=missing wear:internal", ok=False))
+        self.assertEqual(upload.parse_tracks("internal=qa wear:qa\nclosed=alpha wear:alpha")["closed"], ("alpha", "wear:alpha"))
+        self.assertIn("no track missing", self.run_upload(tracks="closed=missing wear:friends", track="closed", ok=False))
         self.assertEqual(self.called("uploadType|:commit"), [])
 
 

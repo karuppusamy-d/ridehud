@@ -25,6 +25,8 @@ NO_NOTES = "Fixes and improvements."
 TITLE = re.compile(r"^- \*\*(.+?)\*\*", re.M)
 # An upload can take minutes, and Google asks for a long timeout.
 TIMEOUT = 600
+# Google's guide says "qa" where Play Console says internal.
+INTERNAL_TRACKS = ("internal", "qa")
 TRACKS_HELP = "one line per choice: internal=<phone track> <watch track>, and the same for closed"
 
 
@@ -69,7 +71,10 @@ class Play:
 
     @staticmethod
     def reason(error: urllib.error.HTTPError) -> str:
-        text = error.read().decode("utf-8", "replace")
+        try:
+            text = error.read().decode("utf-8", "replace")
+        except (OSError, http.client.HTTPException):
+            return error.reason
         try:
             return json.loads(text)["error"]["message"]
         except (ValueError, KeyError, TypeError):
@@ -130,6 +135,11 @@ def parse_tracks(text: str) -> dict[str, tuple[str, str]]:
             raise ReleaseError(f"PLAY_TRACKS: {choice} needs a phone track and then a watch track, which starts with 'wear:'")
         if "production" in (phone, watch.removeprefix("wear:")):
             raise ReleaseError("PLAY_TRACKS: production is released by hand in Play Console")
+        internal = [name in INTERNAL_TRACKS for name in (phone, watch.removeprefix("wear:"))]
+        if choice == "internal" and not all(internal):
+            raise ReleaseError("PLAY_TRACKS: internal goes to the internal tracks of phone and watch only")
+        if choice == "closed" and (any(internal) or "beta" in (phone, watch.removeprefix("wear:"))):
+            raise ReleaseError("PLAY_TRACKS: closed needs closed testing tracks, not internal or open testing")
         found[choice] = (phone, watch)
     return found
 
@@ -175,6 +185,9 @@ def release_to(play: Play, version: Version, targets: tuple[str, str], status: s
     held = [code_status(tracks[name], code) for name, code in zip(targets, codes)]
     if held == [status, status]:
         return f"{version} is already on {targets[0]} and {targets[1]} as {status}. Nothing to do."
+    halted = [name for name, releases in tracks.items() if any(code_status(releases, code) == "halted" for code in codes)]
+    if halted:
+        raise ReleaseError(f"{version} was halted on {', '.join(halted)}. Resume it in Play Console, or cut the next candidate")
     if status == "draft" and any(state not in (None, "draft") for state in held):
         raise ReleaseError(f"{version} is already released on this track and cannot become a draft again")
     for name, code in zip(targets, codes):
@@ -201,10 +214,14 @@ def release_to(play: Play, version: Version, targets: tuple[str, str], status: s
         play.edit = ""
     except NoAnswer as error:
         play.edit = ""
-        play.open()
-        now = play.tracks()
+        unclear = f"{error}. {version} may have been released; look in Play Console before trying again"
+        try:
+            play.open()
+            now = play.tracks()
+        except ReleaseError as lookup:
+            raise ReleaseError(f"{unclear}. The tracks could not be read: {lookup}") from error
         if [code_status(now.get(name, []), code) for name, code in zip(targets, codes)] != [status, status]:
-            raise ReleaseError(f"{error}. The tracks do not show {version}; look in Play Console before trying again") from error
+            raise ReleaseError(f"{unclear}. The tracks do not show it on both {targets[0]} and {targets[1]}") from error
     return f"Released {where}."
 
 

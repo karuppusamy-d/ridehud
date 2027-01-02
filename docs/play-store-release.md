@@ -82,7 +82,7 @@ The [Play release](../.github/workflows/play-release.yml) workflow builds both b
    gh workflow run play-release.yml --ref development -f tag=v0.2.0-rc.1 -f track=internal -f dry_run=false
    ```
 
-   Phone and watch go live together or not at all. With `-f release_status=draft` the release waits for a click in Play Console.
+   Phone and watch go live together or not at all. With `-f release_status=draft` both wait as drafts. Release them by running the workflow again with `-f release_status=completed`, which releases both in one step; in Play Console each app would have to be released separately.
 
 The first dry run has no `PLAY_TRACKS` yet. It uploads nothing and prints the names of the tracks. Save them, the phone track first:
 
@@ -97,6 +97,8 @@ The workflow stops when:
 - the tag was not made by the release flow, or a build value is missing or belongs to the other backend (`tools/release/play.py`);
 - the phone bundle lacks the offline routing library;
 - a bundle is signed with another key than `UPLOAD_CERT_SHA256` (`tools/release/sign-bundles.sh`);
+- `PLAY_TRACKS` names a production or open testing track, or an internal track for `closed`;
+- this version was halted in Play Console;
 - the track already has a newer version, Google Play has only one of the two apps, or another track is in review (`tools/release/play_upload.py`).
 
 It never releases to production. To upload by hand instead, download the unsigned bundles, which stay for 7 days, and sign both:
